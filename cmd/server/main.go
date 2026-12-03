@@ -316,6 +316,7 @@ func main() {
 
 	// Dashboard
 	principalHandler := handlers.NewPrincipalDashboardHandler(db)
+	protected.Get("/principal-dashboard/today", middleware.Permission(handlers.PrincipalDashboardPermission), principalHandler.Today)
 	protected.Get("/principal-dashboard/summary", middleware.Permission(handlers.PrincipalDashboardPermission), principalHandler.Summary)
 	protected.Get("/principal-dashboard/students", middleware.Permission(handlers.PrincipalDashboardPermission), principalHandler.Students)
 	dashHandler := handlers.NewDashboardHandler(db)

@@ -12,7 +12,7 @@ Modul web terintegrasi, baca saja, untuk semua kelas formal. Tidak mencakup Dini
 | 2. Ringkasan formal | API read-only summary dan rincian santri; validasi filter dan permission khusus | Implementasi awal |
 | 3. UI pimpinan | Filter bulan/kelas, statistik, grafik tren, status guru, perbandingan dan rincian kelas; dark/mobile/error/empty states | Implementasi awal |
 | 4. Aktivasi dan validasi lapangan | Buat permission/role melalui pengaturan yang ada, cocokkan sampel rekap di staging, ukur query pada MariaDB dan volume aktual | Menunggu deployment dan akses data hosting |
-| 5. Kelengkapan jadwal | Kalender sekolah/libur, jadwal normal/Ramadhan efektif, target santri per sesi, guru pengganti dan snapshot historis; pisahkan belum dimulai/belum diisi/tidak berlaku | Berikutnya; belum diimplementasikan |
+| 5. Kelengkapan jadwal | Pantauan hari ini: mode normal/Ramadhan, waktu sesi, anggota kelas saat ini, status guru asli dan penugasan pengganti | Implementasi parsial; kalender libur dan rekonstruksi historis belum tersedia |
 | 6. Pendampingan dan laporan | Pencarian per status lintas kelas, ambang peringatan yang disepakati, catatan tindak lanjut, PDF/Excel dan permission terpisah | Berikutnya; belum diimplementasikan |
 
 ## Sumber dan makna angka
@@ -30,6 +30,7 @@ Modul web terintegrasi, baca saja, untuk semua kelas formal. Tidak mencakup Dini
 
 - `GET /api/principal-dashboard/summary?month=2026-12&class_id=1`
 - `GET /api/principal-dashboard/students?month=2026-12&class_id=1&search=Ahmad&page=1`
+- `GET /api/principal-dashboard/today?class_id=1` — hari ini di Asia/Jakarta, terpisah dari filter bulan; permission yang sama.
 - Permission wajib: `principal_dashboard.view`. Role kepala sekolah tidak diberikan akses admin atau `dashboard.view` sebagai pengganti. User hanya dengan permission kepala sekolah diarahkan ke modul ini ketika masuk melalui dashboard umum.
 - Route web `/dashboard/kepala-sekolah`. Semua kelas formal termasuk dalam cakupan yang disetujui; tidak ada klaim pembatasan unit per kepala sekolah pada rilis ini.
 - Tidak memanggil endpoint daftar santri umum dan tidak mengekspos NIK, alamat, kontak keluarga, foto, atau dokumen. Rincian hanya ID, nama, dan hitungan status; 20 hasil per halaman. Tidak ada endpoint tulis.
@@ -48,3 +49,13 @@ Modul web terintegrasi, baca saja, untuk semua kelas formal. Tidak mencakup Dini
 Tes backend: pemetaan alpa/alpha, batas bulan, soft delete, jadwal arsip, hanya formal, guru unik dan Dinas, rincian/search, validasi filter dan permission. Tes web: akses khusus kepala sekolah, filter, grafik/rincian, error/retry, empty, dark/mobile, respons usang dibatalkan. Staging MariaDB/performance tetap diperlukan.
 
 Peta lokal induk: `../project-graphs/ibnu-hafidz/graphify-out/graph.html`. Script `../project-graphs/build_ibnu_parent.py` menggabungkan snapshot tanpa LLM dan menambahkan hubungan lintas proyek yang diverifikasi dari kode. Flutter hanya dicakup sebagai bagian ekosistem; tidak dimodifikasi untuk dashboard ini. Graphify adalah peta arsitektur pengembangan, bukan dependensi runtime dashboard.
+
+## Lanjutan: pantauan jadwal hari ini
+
+- Membaca `ramadhan_mode` tanpa membuat flag jika tidak ada; mode normal dipakai jika flag belum ada. Mode Ramadhan memilih tipe ramadhan/ramadan; normal memilih normal/formal/kosong. Hari Minggu menerima Ahad maupun Minggu, dengan normalisasi spasi/huruf.
+- Hanya jadwal/penugasan/kelas yang tidak dihapus. Keadaan waktu: sebelum mulai, berlangsung (awal inklusif), selesai (akhir inklusif), atau waktu perlu diperiksa untuk format/jam akhir yang tidak valid. Sesi lintas tengah malam belum didukung dan ditandai perlu diperiksa.
+- Kelengkapan santri = jumlah ID santri unik yang memiliki catatan hari ini dan masih anggota kelas tersebut, dibandingkan roster kelas tidak dihapus saat ini. Ini kelengkapan pencatatan, bukan hadir. Duplikat tidak menambah hitungan; catatan di luar roster dilaporkan terpisah. Roster kosong tidak dianggap lengkap.
+- Status guru asli memakai record terbaru untuk guru yang ditugaskan pada jadwal. Record pengganti tidak menimpa status guru asli. Penugasan pengganti memakai log terbaru yang belum dihapus untuk jadwal/tanggal tersebut; fallback ke penugasan pada jadwal dengan tanggal hari ini. Penugasan tidak diklaim sebagai bukti hadir atau sesi terlaksana.
+- `review_count` menghitung sesi selesai yang catatan santrinya kosong/sebagian. Karena kalender libur belum terintegrasi (`calendar_verified=false`), ini daftar pemeriksaan operasional, bukan kesimpulan keterlambatan/pelanggaran. Panel menyampaikan batas ini secara eksplisit.
+- Panel mengikuti filter kelas segera; filter bulan hanya untuk ringkasan historis. Refresh manual memperbarui waktu sesi dan catatan. Waktu pembaruan ditampilkan. Request usang dibatalkan dan hasil lama dihapus saat filter/refresh berubah.
+- Tidak ada schema migration/tabel baru atau perubahan data. Sebelum menambahkan indikator kewajiban bulanan, masih diperlukan kalender libur yang disepakati, masa berlaku jadwal, roster historis, dan bukti kehadiran pengganti.
