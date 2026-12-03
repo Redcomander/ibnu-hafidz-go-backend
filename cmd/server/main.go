@@ -315,6 +315,9 @@ func main() {
 	lessons.Delete("/assignments/:assignment_id", middleware.PermissionAny("curriculum.edit", "kelas.edit", "jadwal_formal.edit", "jadwal_diniyyah.edit"), ltHandlerLesson.Unassign)
 
 	// Dashboard
+	principalHandler := handlers.NewPrincipalDashboardHandler(db)
+	protected.Get("/principal-dashboard/summary", middleware.Permission(handlers.PrincipalDashboardPermission), principalHandler.Summary)
+	protected.Get("/principal-dashboard/students", middleware.Permission(handlers.PrincipalDashboardPermission), principalHandler.Students)
 	dashHandler := handlers.NewDashboardHandler(db)
 	protected.Get("/dashboard/stats", middleware.Permission("dashboard.view"), dashHandler.Stats)
 	protected.Get("/dashboard/visitor-stats", middleware.Permission("dashboard.view"), dashHandler.VisitorStats)
